@@ -60,8 +60,10 @@
         }else{
             prefixError = false
         }
+    });
 
-        const lowerCaseName = itemName.toLocaleLowerCase();
+    function autoSelectCategories(){
+       const lowerCaseName = itemName.toLocaleLowerCase();
         type MeatSubCategory = (typeof AllMeatSubCategory)[number];
         type SeafoodSubCategory = (typeof AllSeaFoodSubCategory)[number];
         type FoodCategory = (typeof AllItemCategories)[number];
@@ -166,7 +168,7 @@
         if(selectedCategory.toLowerCase() === "meal"){
           selectedState = "cooked"
         }
-    });
+    }
 </script>
 
 <Modal title="Add" form bind:open={openAddItemModal} onclose={() => {setOpenModal(false)}}>
@@ -186,7 +188,14 @@
 
         <div class="mb-6">
           <Label for="name" class="mb-2 block">Name</Label>
-          <Input id="name" name="name" placeholder="Enter item name" onInput={() => createInitialForBarcodePrefix()} bind:value={itemName}/>
+          <Input 
+            id="name" 
+            name="name" 
+            placeholder="Enter item name" 
+            onInput={() => createInitialForBarcodePrefix()} 
+            onBlur={autoSelectCategories}
+            bind:value={itemName}
+          />
         </div>
 
         <div class="mb-6">
