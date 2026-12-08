@@ -37,7 +37,9 @@
     let isLoading = $state(false);
 
     $effect(() => {
-        if (openModal) {
+        // itemName == "" check to only capture the variable once or after update completes. 
+        // Otherwise the value state is updated with original value (making it uneditable)
+        if (openModal && itemName == "") {
             itemName = $state.snapshot(editItem.name);
             selectedCategory = $state.snapshot(editItem.category);
             selectedMeatSubCategory = $state.snapshot(editItem.meat)
@@ -65,6 +67,7 @@
           }
           isLoading = false;
           update();
+          itemName = ""
         };
     };
 
