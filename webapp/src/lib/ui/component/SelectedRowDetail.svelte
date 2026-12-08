@@ -9,8 +9,8 @@
     import { type ItemType } from "$lib/types/item";
     
     let { 
-        openRow = $bindable<boolean>(),
-        selectedItem = $bindable<ItemType>(), 
+        openRow,
+        selectedItem, 
         setShowBarcodeDetailModal,
         setOpenDeleteModal,
         setOpenEditModal
@@ -23,7 +23,18 @@
     }>();
 
     //Update item quantity form (for Non-Barcode Items)
-    let itemQty = $derived(selectedItem.quantity)
+    let itemQty = $state<number>(0);
+    let initializedItemId: string | number | undefined;
+    $effect(() => {
+        // Prevent itemQty to be updated back to item.quantity during incrementing/decrementing action. 
+        // itemQty Must be manually updated after updating in onSubmitUpdateQty
+        if (!selectedItem) return;
+        if (initializedItemId !== selectedItem.id) {
+            initializedItemId = selectedItem.id;
+            itemQty = selectedItem.quantity;
+        }
+    });
+
     let qtyTimeout : NodeJS.Timeout;
     let qtyUpdateForm: HTMLFormElement | null = $state(null);
     const incrementQty = () => { itemQty += 1; updateQty(); }
@@ -38,11 +49,11 @@
             qtyUpdateForm?.requestSubmit();
         }, 250);
     }
-    
     const onSubmitUpdateQty: SubmitFunction = async () => {
         return async ({ result, update }) => {
             if (result.type === 'success') {
                 await update();
+                itemQty = selectedItem.quantity;
             }
         };
     };
@@ -85,26 +96,26 @@
         <div transition:slide={{ duration: 300, axis: "y" }}>
             {#if openRow && !selectedItem.barcodeControlled }
                 <form bind:this={qtyUpdateForm} method="POST" action="?/updateQty" use:enhance={onSubmitUpdateQty}>
-                <input type="hidden" name="id" value={selectedItem!.id} />
-                <Label for="updateQty" class="mb-1 text-sm text-gray-900 dark:text-white text-center">Quantity</Label>
-                <div class="relative flex items-center gap-2">
-                    <Button color="alternative" class="h-5 w-5 rounded-xl p-2" onclick={ decrementQty }>
-                    <MinusOutline class="h-2.5 w-2.5" />
-                    </Button>
-                    <Input 
-                        id="updateQty" 
-                        name="updateQty" 
-                        type="number" 
-                        class="w-12! shrink-0 border-0 bg-transparent p-0 text-center dark:bg-transparent" 
-                        placeholder="" 
-                        bind:value={itemQty} 
-                        required 
-                        readonly
-                    />
-                    <Button color="alternative" class="h-5 w-5 rounded-xl p-2" onclick={incrementQty}>
-                    <PlusOutline class="h-2.5 w-2.5" />
-                    </Button>
-                </div>
+                    <input type="hidden" name="id" value={selectedItem!.id} />
+                    <Label for="updateQty" class="mb-1 text-sm text-gray-900 dark:text-white text-center">Quantity</Label>
+                    <div class="relative flex items-center gap-2">
+                        <Button color="alternative" class="h-5 w-5 rounded-xl p-2" onclick={ decrementQty }>
+                        <MinusOutline class="h-2.5 w-2.5" />
+                        </Button>
+                        <Input 
+                            id="updateQty" 
+                            name="updateQty" 
+                            type="number" 
+                            class="w-12! shrink-0 border-0 bg-transparent p-0 text-center dark:bg-transparent" 
+                            placeholder="" 
+                            bind:value={itemQty} 
+                            required 
+                            readonly
+                        />
+                        <Button color="alternative" class="h-5 w-5 rounded-xl p-2" onclick={incrementQty}>
+                        <PlusOutline class="h-2.5 w-2.5" />
+                        </Button>
+                    </div>
                 </form>
             {/if}
         </div>
