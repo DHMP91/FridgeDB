@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { goto } from '$app/navigation';
+  import { page } from '$app/state';
   import { onMount } from 'svelte';
 	import { invalidateAll } from '$app/navigation';
   import { 
@@ -9,8 +11,8 @@
     TableBodyCell, 
     TableBodyRow
   } from "flowbite-svelte"; // Table Components
-  import { Alert , Button, Input } from "flowbite-svelte"; // Generic
-  import { BarcodeOutline, PrinterSolid} from "flowbite-svelte-icons"; // Icons
+  import { Alert , Button, Dropdown, Input, Toggle } from "flowbite-svelte"; // Generic
+  import { BarcodeOutline, ChevronDownOutline , PrinterSolid, BowlFoodOutline} from "flowbite-svelte-icons"; // Icons
   import { type BarcodeType, type ItemType } from "$lib/types/item";
   import BarcodeModal from '$lib/ui/component/BarcodeModal.svelte';
   import DeleteItemModal from '$lib/ui/component/DeleteItemModal.svelte';
@@ -34,6 +36,15 @@
   const existingPrefix: string[] = $derived(
       [...new Set(items.flatMap((item) => item.barcodePrefix ? [item.barcodePrefix] : []))]
   )
+
+  // Order
+  let orderBy = $derived(page.url.searchParams.get('orderBy'))
+  function sortBy(orderBy: string) {
+    const url = new URL(window.location.href);
+    url.searchParams.set('orderBy', orderBy);
+    // eslint-disable-next-line svelte/no-navigation-without-resolve
+    goto(url);
+  }
 
   // Table
   let searchTerm = $state("");
@@ -122,10 +133,35 @@
       </div>
     </div>
   </header>
+
+
+  <!-- Filter and Sort -->
+  <div class="max-w-100 mt-5 mb-5">
+    <Button>
+      Filter & Sort
+      <ChevronDownOutline class="ms-2 h-6 w-6 text-white dark:text-white" />
+    </Button>
+    <Dropdown simple class="w-56 space-y-1 p-3">
+      <li>
+        <Toggle 
+          class="rounded-sm p-2 hover:bg-gray-100 dark:hover:bg-gray-600" 
+          checked={ orderBy === 'desc' }
+          onchange={() => sortBy( orderBy === 'asc' ||orderBy === null ? 'desc':'asc') }
+        > Sort by Newest </Toggle>
+      </li>
+      <li>
+        <Toggle class="rounded-sm p-2 hover:bg-gray-100 dark:hover:bg-gray-600" disabled>Meals Only (Coming soon)</Toggle>
+      </li>
+    </Dropdown>
+  </div>
+
+  <!-- Search Bar -->
   <div class="max-w-100 mt-5 mb-5">
       <Input placeholder="Search by name" bind:value={searchTerm}/>
   </div>
 
+
+  <!-- Inventory Table-->
   <div class="relative w-full max-h-3/5 overflow-y-auto">
     <Table hoverable>
       <TableHead>
@@ -139,6 +175,7 @@
                 <div class="flex gap-4">
                   {item.name}
                   {#if item.barcodeControlled }<BarcodeOutline class="shrink-0 h-6 w-6" /> {/if}
+                  {#if item.category === "meal"} <BowlFoodOutline class="shrink-0 h-6 w-6" /> {/if}
                 </div>
               </TableBodyCell>
               <TableBodyCell>{openRow !== i || item.barcodeControlled ? item.quantity : ""}</TableBodyCell>
@@ -155,6 +192,7 @@
     </Table>
   </div>
 
+  <!-- Dialog/Modals -->
   <Button class="absolute inset-e-6 bottom-20" onclick={ () => { openAddItemModal = true; }}> + </Button>
   <NewItemModal
     {openAddItemModal} 

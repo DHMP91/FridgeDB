@@ -7,8 +7,9 @@ import type { PrintJob } from '$lib/server/printer/abstract-printer';
 import { BarcodeModel } from '$lib/server/model/barcode';
 import type { NewBarcode } from "$lib/server/db/schema.js"
 
-export async function load() {
-	const items = await ItemModel.getAllItems();
+export async function load({ url }) {
+	const orderBy = url.searchParams.get('orderBy') === 'asc' || url.searchParams.get('orderBy') === null;
+	const items = await ItemModel.getAllItems(orderBy);
 	const printerInst = await PrinterFactory.getPrinter()
 	let printerEnabled = false
 	let printJobs: PrintJob[] = []

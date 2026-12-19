@@ -1,7 +1,7 @@
 import { db } from '$lib/server/db/index.js';
 import { item, barcode } from "$lib/server/db/schema.js"
 import type { Item, NewItem } from "$lib/server/db/schema.js"
-import { eq, sql} from "drizzle-orm";
+import { eq, sql, desc, asc } from "drizzle-orm";
 
 export class ItemModel {
     static barcodeCountsQuery = db
@@ -51,8 +51,9 @@ export class ItemModel {
         return db.delete(item).where(eq(item.id, id))
     }
 
-    static async getAllItems() {
-        return this.getItemQuery()
+    static async getAllItems(ascOrder: boolean = false) {
+        const orderFn = ascOrder ? asc : desc;
+        return this.getItemQuery().orderBy(orderFn(item.id))
     }
 
     static async getItemById(id: number) {
