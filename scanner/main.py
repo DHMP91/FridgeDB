@@ -2,6 +2,7 @@ import asyncio
 import errno
 import sys
 import logging
+import time
 from asyncio import Queue
 from src.waveshare_epd import epd7in5_V2
 from src.scanner_reader import ScannerReader
@@ -68,6 +69,9 @@ async def barcode_display_consumer(q_barcode: Queue, disp_instance: Display):
         )
         # Update displayed inventory after scan
         items = await client.get_inventory_list()
+        for item in items:
+            if item["barcodePrefix"] and item["barcodePrefix"].lower() == code.split("-")[0].lower():
+                item["focus"] = True
         await asyncio.to_thread(disp_instance.display_inventory, items)
 
 async def display_inventory(disp_instance: Display):
@@ -92,10 +96,17 @@ async def print_terminal_lines():
 
         await asyncio.sleep(1)
 
+# pylint: disable=broad-exception-caught
 async def main():
     try:
+        client = AppClient()
         epd = epd7in5_V2.EPD()
         display_instance = Display(epd)
+
+        # Check Server
+        while not client.running:
+            display_instance.display_server_offline()
+            time.sleep(300)
 
         # init empty screen
         display_instance.barcode_update("", "")
@@ -114,4 +125,11 @@ async def main():
         epd7in5_V2.epdconfig.module_exit(cleanup=True) #pylint: disable=no-member
         sys.exit()
 
-asyncio.run(main())
+
+try:
+    asyncio.run(main())
+except Exception:
+    logging.exception("Uncaught exception at main.")
+    logging.info("Restarting scanner in 30s")
+    time.sleep(30)
+    asyncio.run(main()) #Restart

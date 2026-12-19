@@ -11,6 +11,7 @@ if TYPE_CHECKING:
 class Display:
     __pic_dir = os.path.dirname(pic.__file__)
     __font18 = ImageFont.truetype(os.path.join(__pic_dir, 'Font.ttc'), 18)
+    __font21 = ImageFont.truetype(os.path.join(__pic_dir, 'Font.ttc'), 21)
 
     def __init__(self, epd: epd7in5_V2.EPD) -> None:
         self.epd = epd
@@ -23,6 +24,28 @@ class Display:
         self.__y_axis_inventory_start = 0
         self.__y_axis_inventory_end = self.epd.height - barcode_height
         self.__new_line_spacing = 20
+
+    def display_server_offline(self) -> None:
+        epd = self.epd
+        with Image.new('1', (epd.width, epd.height), 255)  as hi_image:# 255: clear the frame
+            draw = ImageDraw.Draw(hi_image)
+            now = datetime.now()
+            formatted_time = now.strftime("%Y-%m-%d %H:%M:%S")
+            draw.text(
+                (0, 0),
+                'Server is offline... Last checked ' + 
+                formatted_time + '. Re-attempting in a few minutes',
+                font = self.__font18,
+                fill = 0
+            )
+
+            epd.display_Partial(
+                epd.getbuffer(hi_image),
+                0,
+                self.__y_axis_inventory_start,
+                epd.width,
+                self.__y_axis_inventory_end
+            )
 
     def barcode_update(self, code: str, message: str) -> None:
         epd = self.epd
@@ -78,17 +101,22 @@ class Display:
             column_count = 0
             column = 0
             for i in range(0, item_per_column*columns):
+                focus = False
                 if len(items) - 1 < i:
                     cell_content = "|"
                 else:
+                    focus = items[i].get("focus", False) is True
                     quantity_str = str(items[i]["quantity"]).zfill(2)
                     short_name = items[i]["name"][:14]
                     cell_content = f'| {quantity_str} | {short_name}'
+                    if focus:
+                        short_name = f'{items[i]["name"][:10]}'
+                        cell_content = f'>|{quantity_str}|{short_name}'
 
                 draw.text(
                     (column, start_line),
                     cell_content,
-                    font = self.__font18,
+                    font =  self.__font21 if focus else self.__font18,
                     fill = 0
                 )
                 start_line += self.__new_line_spacing
