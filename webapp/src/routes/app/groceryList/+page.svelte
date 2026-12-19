@@ -5,6 +5,7 @@
   id?: number;
   done: boolean;
   description: string;
+  order: number;
 }; 
 
 	const todos: toBuyType[] = $state([
@@ -15,7 +16,10 @@
 		{ id: 5, done: false, description: 'feed the turtle', order: 5000 },
 		{ id: 6, done: false, description: 'fix some bugs', order: 6000 }
 	]);
+  const orderDistance = 1000
 
+  const orderedToBuy = $derived(todos.filter((t) => !t.done).sort((a, b) => a.order - b.order));
+  const orderedDone = $derived(todos.filter((t) => t.done).sort((a, b) => a.order - b.order));
   
   const { maxOrder, maxOrderDone } = $derived.by(() => {
     const tobuys = todos.filter((t) => !t.done);
@@ -35,17 +39,44 @@
 	}
 
   function update(todo: toBuyType) {
-    // REFACTOR TO LINKEDLIST
-    console.log(maxOrder)
-    console.log(maxOrderDone)
-
-    const newOrder = !todo.done ? maxOrderDone + 1: maxOrder + 1
+    const newOrder = !todo.done ? maxOrderDone + orderDistance: maxOrder + orderDistance
     const newDone = !todo.done
-    console.log(newOrder)
-    console.log(newDone)
-
     todo.done = newDone
     todo.order = newOrder
+  }
+
+  function moveUp(todo: toBuyType){
+    const itemIndex = orderedToBuy.indexOf(todo)
+    if(itemIndex === 0) return;
+    const oneUpOrder = orderedToBuy[itemIndex - 1].order
+
+    let twoUpOrder = 0;
+    if ((itemIndex - 1) !== 0){
+      twoUpOrder = orderedToBuy[itemIndex - 2].order
+    }
+
+    const newOrder = (oneUpOrder + twoUpOrder) / 2
+    todo.order = newOrder
+  }
+
+  function moveDown(todo: toBuyType){
+    const itemIndex = orderedToBuy.indexOf(todo)
+    const lastIndex = orderedToBuy.length - 1
+    console.log(itemIndex)
+    console.log(lastIndex)
+    if(itemIndex === lastIndex) return;
+
+    const oneDownOrder = orderedToBuy[itemIndex + 1].order
+    
+    if ((itemIndex + 1) !== lastIndex){
+      const twoDownOrder = orderedToBuy[itemIndex + 2].order
+      const newOrder = (oneDownOrder + twoDownOrder) / 2
+      todo.order = newOrder
+    } else{
+      todo.order = oneDownOrder + orderDistance;
+    }
+
+
   }
 </script>
 
@@ -56,14 +87,12 @@
         placeholder="Write here to add to buy list"
         onkeydown={(e) => {
           if (e.key !== 'Enter') return;
-
           todos.push({
             id: uid++,
             done: false,
             description: e.currentTarget.value,
             order: maxOrder + 1
           });
-
           e.currentTarget.value = '';
         }}
         />
@@ -72,12 +101,12 @@
   <div class="max-w-100 mt-5 mb-5">
       <div class="todo">
         <h2>To Buy</h2>
-        <TodoList todos={todos.filter((t) => !t.done).sort((a, b) => a.order - b.order)} {update} {remove} />
+        <TodoList todos={orderedToBuy} {update} {remove} {moveUp} {moveDown} />
       </div>
 
       <div class="done">
         <h2>History</h2>
-        <TodoList todos={todos.filter((t) => t.done).sort((a, b) => a.order - b.order)} {update} {remove} />
+        <TodoList todos={orderedDone} {update} {remove} />
       </div>
   </div>
 
