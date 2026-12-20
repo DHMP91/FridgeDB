@@ -14,7 +14,10 @@
 		{ id: 3, done: true, description: 'buy some milk', order: 1000 },
 		{ id: 4, done: false, description: 'mow the lawn', order: 4000 },
 		{ id: 5, done: false, description: 'feed the turtle', order: 5000 },
-		{ id: 6, done: false, description: 'fix some bugs', order: 6000 }
+		{ id: 6, done: false, description: 'fix some bugs', order: 6000 },
+    { id: 7, done: false, description: ' 2 mow the lawn ', order: 4500 },
+		{ id: 8, done: false, description: ' 2feed the turtle ', order: 7000 },
+		{ id: 9, done: false, description: ' 2 fix some bugs ', order: 1000 }
 	]);
   const orderDistance = 1000
 
@@ -81,33 +84,31 @@
 </script>
 
 <main class="flex-1 w-full">
-
-  <div class="max-w-100 mt-5 mb-5">
-     <Input
-        placeholder="Write here to add to buy list"
-        onkeydown={(e) => {
-          if (e.key !== 'Enter') return;
-          todos.push({
-            id: uid++,
-            done: false,
-            description: e.currentTarget.value,
-            order: maxOrder + 1
-          });
-          e.currentTarget.value = '';
-        }}
-        />
-  </div>
-
-  <div class="max-w-100 mt-5 mb-5">
-      <div class="todo">
-        <h2>To Buy</h2>
-        <TodoList todos={orderedToBuy} {update} {remove} {moveUp} {moveDown} />
+  <div class="relative w-full h-full pb-50 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+    <div class="mx-auto w-full flex justify-center">
+      <div class="max-w-100 mt-5 mb-5">
+        <Input
+            placeholder="Write here to add to buy list"
+            onkeydown={(e) => {
+              if (e.key !== 'Enter') return;
+              todos.push({
+                id: uid++,
+                done: false,
+                description: e.currentTarget.value,
+                order: maxOrder + 1
+              });
+              e.currentTarget.value = '';
+            }}
+            />
+          <div class="todo">
+            <h2>To Buy</h2>
+            <TodoList todos={orderedToBuy} {update} {remove} {moveUp} {moveDown} />
+          </div>
+          <div class="done">
+            <h2>History</h2>
+            <TodoList todos={orderedDone} {update} {remove} {moveUp} {moveDown}/>
+          </div>
       </div>
-
-      <div class="done">
-        <h2>History</h2>
-        <TodoList todos={orderedDone} {update} {remove} />
-      </div>
+    </div>
   </div>
-
-  </main>
+</main>
