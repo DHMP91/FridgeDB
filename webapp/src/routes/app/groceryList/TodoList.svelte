@@ -1,6 +1,6 @@
 <script>
 	import { send, receive } from './transition.js';
-	let { todos, update, remove, moveUp, moveDown} = $props();
+	let { todos, toggleDone, remove, moveUp, moveDown} = $props();
 	import { ArrowUpOutline, ArrowDownOutline, TrashBinOutline } from "flowbite-svelte-icons"; // Icons
 </script>
 
@@ -13,12 +13,15 @@
 			out:send={{ key: todo.id }}
 		>
 			<label class="flex gap-4 p-4">
-                <input class="mx-2" type="checkbox" onclick={()=> { update(todo) }} checked={todo.done}/>
+                <input class="mx-2" type="checkbox" onclick={()=> { toggleDone(todo) }} checked={todo.done}/>
 				<span>{todo.description}</span>
 				<!-- <span> {todo.order} </span> -->
-				<button class="p-1" onclick={() => moveUp(todo)} aria-label="Remove"><ArrowUpOutline class="shrink-0 h-6 w-6" /></button>
-				<button class="p-1" onclick={() => moveDown(todo)} aria-label="Remove"><ArrowDownOutline class="shrink-0 h-6 w-6" /></button>
-				<button class="p-1" onclick={() => remove(todo)} aria-label="Remove"><TrashBinOutline class="shrink-0 h-6 w-6" /></button>
+				 {#if todo.done}
+					<button class="p-1" onclick={() => remove(todo)} aria-label="Remove"><TrashBinOutline class="shrink-0 h-6 w-6" /></button>
+				{:else}
+					<button class="p-1" onclick={() => moveUp(todo)} aria-label="Remove"><ArrowUpOutline class="shrink-0 h-6 w-6" /></button>
+					<button class="p-1" onclick={() => moveDown(todo)} aria-label="Remove"><ArrowDownOutline class="shrink-0 h-6 w-6" /></button>
+				{/if}
 			</label>
 		</li>
 	{/each}

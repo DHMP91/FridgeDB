@@ -1,54 +1,89 @@
 <script lang="ts">
 	import TodoList from './TodoList.svelte';
   import { Input } from "flowbite-svelte"; // Generic
-  type toBuyType = { 
-  id?: number;
-  done: boolean;
-  description: string;
-  order: number;
-}; 
+  import type { GroceryItem } from '$lib/server/db/groceryitems.schema.js'
+	import { invalidateAll } from '$app/navigation';
 
-	const todos: toBuyType[] = $state([
-		{ id: 1, done: false, description: 'write some docs', order: 3000 },
-		{ id: 2, done: false, description: 'start writing blog post', order: 2000 },
-		{ id: 3, done: true, description: 'buy some milk', order: 1000 },
-		{ id: 4, done: false, description: 'mow the lawn', order: 4000 },
-		{ id: 5, done: false, description: 'feed the turtle', order: 5000 },
-		{ id: 6, done: false, description: 'fix some bugs', order: 6000 },
-    { id: 7, done: false, description: ' 2 mow the lawn ', order: 4500 },
-		{ id: 8, done: false, description: ' 2feed the turtle ', order: 7000 },
-		{ id: 9, done: false, description: ' 2 fix some bugs ', order: 1000 }
-	]);
-  const orderDistance = 1000
-
-  const orderedToBuy = $derived(todos.filter((t) => !t.done).sort((a, b) => a.order - b.order));
-  const orderedDone = $derived(todos.filter((t) => t.done).sort((a, b) => a.order - b.order));
+  let { data } = $props();
+  const orderDistance = 10_000
+  const orderedToBuy = $derived(data.toBuyItems);
+  const orderedDone = $derived(data.completedItems);
   
   const { maxOrder, maxOrderDone } = $derived.by(() => {
-    const tobuys = todos.filter((t) => !t.done);
-    const dones = todos.filter((t) => t.done);
-
     return {
-      maxOrder: tobuys.reduce((max, todo) => Math.max(max, todo.order), 0),
-      maxOrderDone: dones.reduce((max, todo) => Math.max(max, todo.order), 0)
+      maxOrder: orderedToBuy.reduce((max, todo) => Math.max(max, todo.order), 0),
+      maxOrderDone: orderedDone.reduce((max, todo) => Math.max(max, todo.order), 0)
     };
   });
 
-	let uid = todos.length + 1;
+  async function addItem(description: string) {
+    const order = maxOrder + orderDistance
+    console.log(description + order)
 
-	function remove(todo: toBuyType) {
-		const index = todos.indexOf(todo);
-		todos.splice(index, 1);
-	}
+    const data = new FormData();
+    data.append('description', description);
+    data.append('order', order.toString());
 
-  function update(todo: toBuyType) {
-    const newOrder = !todo.done ? maxOrderDone + orderDistance: maxOrder + orderDistance
-    const newDone = !todo.done
-    todo.done = newDone
-    todo.order = newOrder
+    const response = await fetch('?/addItem', {
+      method: 'POST',
+      body: data
+    });
+
+    // Form actions return serialized ActionResult data
+    const { deserialize } = await import('$app/forms');
+
+    const result = deserialize(await response.text());
+    console.log(result);
+    invalidateAll();
   }
 
-  function moveUp(todo: toBuyType){
+	async function remove(todo: GroceryItem) {
+    const data = new FormData();
+    data.append('id', todo.id.toString());
+    const response = await fetch('?/delete', {
+      method: 'POST',
+      body: data
+    });
+
+    // Form actions return serialized ActionResult data
+    const { deserialize } = await import('$app/forms');
+    const result = deserialize(await response.text());
+    console.log(result);
+    invalidateAll();
+	}
+
+  async function toggleDone(todo: GroceryItem) {
+    const newOrder = !todo.done ? maxOrderDone + orderDistance: maxOrder + orderDistance
+    const newDone = !todo.done
+
+    const data = new FormData();
+    data.append('id', todo.id.toString());
+    data.append('done', newDone.toString());
+    const response = await fetch('?/setDone', {
+      method: 'POST',
+      body: data
+    });
+    const { deserialize } = await import('$app/forms');
+    const result = deserialize(await response.text());
+    console.log(result);
+    await updateOrder(todo, newOrder)
+  }
+
+  async function updateOrder(todo: GroceryItem, newOrder: number){
+    const data = new FormData();
+    data.append('id', todo.id.toString());
+    data.append('order', newOrder.toString());
+    const response = await fetch('?/updateOrder', {
+      method: 'POST',
+      body: data
+    });
+    const { deserialize } = await import('$app/forms');
+    const result = deserialize(await response.text());
+    console.log(result);
+    invalidateAll();
+  }
+
+  async function moveUp(todo: GroceryItem){
     const itemIndex = orderedToBuy.indexOf(todo)
     if(itemIndex === 0) return;
     const oneUpOrder = orderedToBuy[itemIndex - 1].order
@@ -59,10 +94,10 @@
     }
 
     const newOrder = (oneUpOrder + twoUpOrder) / 2
-    todo.order = newOrder
+    await updateOrder(todo, newOrder)
   }
 
-  function moveDown(todo: toBuyType){
+  function moveDown(todo: GroceryItem){
     const itemIndex = orderedToBuy.indexOf(todo)
     const lastIndex = orderedToBuy.length - 1
     console.log(itemIndex)
@@ -74,12 +109,10 @@
     if ((itemIndex + 1) !== lastIndex){
       const twoDownOrder = orderedToBuy[itemIndex + 2].order
       const newOrder = (oneDownOrder + twoDownOrder) / 2
-      todo.order = newOrder
+      updateOrder(todo, newOrder)
     } else{
-      todo.order = oneDownOrder + orderDistance;
+      updateOrder(todo, oneDownOrder + orderDistance)
     }
-
-
   }
 </script>
 
@@ -87,26 +120,22 @@
   <div class="relative w-full h-full pb-50 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
     <div class="mx-auto w-full flex justify-center">
       <div class="max-w-100 mt-5 mb-5">
-        <Input
-            placeholder="Write here to add to buy list"
-            onkeydown={(e) => {
-              if (e.key !== 'Enter') return;
-              todos.push({
-                id: uid++,
-                done: false,
-                description: e.currentTarget.value,
-                order: maxOrder + 1
-              });
-              e.currentTarget.value = '';
-            }}
-            />
           <div class="todo">
             <h2>To Buy</h2>
-            <TodoList todos={orderedToBuy} {update} {remove} {moveUp} {moveDown} />
+            <TodoList todos={orderedToBuy} {toggleDone} {remove} {moveUp} {moveDown} />
+            <Input
+              placeholder="Write here to add to buy list"
+              onkeydown={(e) => {
+                if (e.key !== 'Enter') return;
+                if(!e.currentTarget) return;
+                addItem(e.currentTarget.value)
+                e.currentTarget.value = ''
+              }}
+            />
           </div>
           <div class="done">
             <h2>History</h2>
-            <TodoList todos={orderedDone} {update} {remove} {moveUp} {moveDown}/>
+            <TodoList todos={orderedDone} {toggleDone} {remove} {moveUp} {moveDown}/>
           </div>
       </div>
     </div>

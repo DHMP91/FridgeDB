@@ -9,3 +9,5 @@ export const task = mysqlTable('task', {
 export * from './auth.schema';
 
 export * from './item.schema'
+
+export * from './groceryitems.schema'
