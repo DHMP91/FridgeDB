@@ -16,7 +16,10 @@
     };
   });
 
-  async function addItem(description: string) {
+  let description = $state('');
+  async function addItem(e: SubmitEvent) {
+    e.preventDefault();
+    
     const order = maxOrder + orderDistance
     console.log(description + order)
 
@@ -119,19 +122,16 @@
 <main class="flex-1 w-full">
   <div class="relative w-full h-full pb-50 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
     <div class="mx-auto w-full flex justify-center">
-      <div class="max-w-100 mt-5 mb-5">
+      <div class="w-full max-w-200 mt-5 mb-5">
           <div class="todo">
             <h2>To Buy</h2>
             <TodoList todos={orderedToBuy} {toggleDone} {remove} {moveUp} {moveDown} />
-            <Input
-              placeholder="Write here to add to buy list"
-              onkeydown={(e) => {
-                if (e.key !== 'Enter') return;
-                if(!e.currentTarget) return;
-                addItem(e.currentTarget.value)
-                e.currentTarget.value = ''
-              }}
-            />
+            <form onsubmit={addItem}>
+              <Input
+                placeholder="Write here to add to buy list"
+                bind:value={description}
+              />
+            </form>
           </div>
           <div class="done">
             <h2>History</h2>

@@ -12,9 +12,9 @@
 			in:receive={{ key: todo.id }}
 			out:send={{ key: todo.id }}
 		>
-			<label class="flex gap-4 p-4">
-                <input class="mx-2" type="checkbox" onclick={()=> { toggleDone(todo) }} checked={todo.done}/>
-				<span>{todo.description}</span>
+			<label class="flex gap-4 p-4 max-w-200">
+                <input class="mx-2 shrink-0" type="checkbox" onclick={()=> { toggleDone(todo) }} checked={todo.done}/>
+				<span class="min-w-0 flex-1 wrap-break-word">{todo.description}</span>
 				<!-- <span> {todo.order} </span> -->
 				 {#if todo.done}
 					<button class="p-1" onclick={() => remove(todo)} aria-label="Remove"><TrashBinOutline class="shrink-0 h-6 w-6" /></button>
