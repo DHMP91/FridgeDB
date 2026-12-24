@@ -86,6 +86,21 @@
     invalidateAll();
   }
 
+  async function updateDescription(todo: GroceryItem, newDescription: string){
+    const data = new FormData();
+    data.append('id', todo.id.toString());
+    data.append('description', newDescription);
+    console.log(newDescription)
+    const response = await fetch('?/updateDescription', {
+      method: 'POST',
+      body: data
+    });
+    const { deserialize } = await import('$app/forms');
+    const result = deserialize(await response.text());
+    console.log(result);
+    invalidateAll();
+  }
+
   async function moveUp(todo: GroceryItem){
     const itemIndex = orderedToBuy.indexOf(todo)
     if(itemIndex === 0) return;
@@ -125,8 +140,8 @@
       <div class="w-full max-w-200 mt-5 mb-5">
           <div class="todo">
             <h2>To Buy</h2>
-            <TodoList todos={orderedToBuy} {toggleDone} {remove} {moveUp} {moveDown} />
-            <form onsubmit={addItem}>
+            <TodoList todos={orderedToBuy} {toggleDone} {remove} {moveUp} {moveDown} {updateDescription}/>
+            <form class="px-5" onsubmit={addItem}>
               <Input
                 placeholder="Write here to add to buy list"
                 bind:value={description}
@@ -135,7 +150,7 @@
           </div>
           <div class="done">
             <h2>History</h2>
-            <TodoList todos={orderedDone} {toggleDone} {remove} {moveUp} {moveDown}/>
+            <TodoList todos={orderedDone} {toggleDone} {remove} {moveUp} {moveDown} {updateDescription}/>
           </div>
       </div>
     </div>

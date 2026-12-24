@@ -61,13 +61,40 @@ export const actions: Actions = {
 			try {
 				await GroceryItemModel.update( 
 					Number(formData.get('id')!),
-					{order: Number(formData.get('order')!)}
+					{ order: Number(formData.get('order')!) }
 				);
 			} catch ( error ) {
 				const errMsg = error instanceof Error ? error.message : String(error)
 				return fail(422, {
 					description: errMsg ,
 					error: "Error updating item order",
+				});
+			}	
+	},
+	updateDescription: async (event) => {
+			const formData = await event.request.formData();
+			if(formData === null || formData === undefined) { 
+				return fail(422, {
+					description: "Form data is null or undefined",
+					error: "No form data"
+				})
+			};
+			if( formData.get('id') === null || formData.get('description') === null ) { 
+				return fail(422, {
+					description: "One of the following required field is missing: id, description",
+					error: "Missing required field",
+				})
+			};
+			try {
+				await GroceryItemModel.update( 
+					Number(formData.get('id')!),
+					{ description: (formData.get('description')!).toString() }
+				);
+			} catch ( error ) {
+				const errMsg = error instanceof Error ? error.message : String(error)
+				return fail(422, {
+					description: errMsg ,
+					error: "Error updating item updateDescription",
 				});
 			}	
 	},

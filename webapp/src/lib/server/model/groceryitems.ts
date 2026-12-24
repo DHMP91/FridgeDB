@@ -11,7 +11,7 @@ export class GroceryItemModel {
         return db.insert(GroceryItems).values(newItem);
     }
 
-    static async update (id: number, data: { order?: number, done?: boolean}) {
+    static async update (id: number, data: { order?: number, done?: boolean, description?: string}) {
         return await db
         .update(GroceryItems)
         .set(data)
