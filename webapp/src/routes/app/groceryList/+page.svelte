@@ -1,8 +1,9 @@
 <script lang="ts">
 	import TodoList from './TodoList.svelte';
-  import { Input } from "flowbite-svelte"; // Generic
+  import { Alert, Input } from "flowbite-svelte"; // Generic
   import type { GroceryItem } from '$lib/server/db/groceryitems.schema.js'
 	import { invalidateAll } from '$app/navigation';
+  import { deserialize } from '$app/forms';
 
   let { data } = $props();
   const orderDistance = 10_000
@@ -17,12 +18,11 @@
   });
 
   let description = $state('');
+  let addError: string | undefined = $state(undefined)
   async function addItem(e: SubmitEvent) {
     e.preventDefault();
     
     const order = maxOrder + orderDistance
-    console.log(description + order)
-
     const data = new FormData();
     data.append('description', description);
     data.append('order', order.toString());
@@ -32,26 +32,28 @@
       body: data
     });
 
-    // Form actions return serialized ActionResult data
-    const { deserialize } = await import('$app/forms');
-
     const result = deserialize(await response.text());
-    console.log(result);
+    if (result.type === 'failure') {
+        addError = result?.data?.description?.toString()
+        setTimeout(() => {
+            addError = undefined
+        }, 8000);
+    }
+    // console.log(result)
     invalidateAll();
   }
 
 	async function remove(todo: GroceryItem) {
     const data = new FormData();
     data.append('id', todo.id.toString());
-    const response = await fetch('?/delete', {
+    const _response = await fetch('?/deleteItem', {
       method: 'POST',
       body: data
     });
 
     // Form actions return serialized ActionResult data
-    const { deserialize } = await import('$app/forms');
-    const result = deserialize(await response.text());
-    console.log(result);
+    // const result = deserialize(await _response.text());
+    // console.log(result);
     invalidateAll();
 	}
 
@@ -62,13 +64,12 @@
     const data = new FormData();
     data.append('id', todo.id.toString());
     data.append('done', newDone.toString());
-    const response = await fetch('?/setDone', {
+    const _response = await fetch('?/updateItem', {
       method: 'POST',
       body: data
     });
-    const { deserialize } = await import('$app/forms');
-    const result = deserialize(await response.text());
-    console.log(result);
+    // const result = deserialize(await _response.text());
+    // console.log(result);
     await updateOrder(todo, newOrder)
   }
 
@@ -76,13 +77,13 @@
     const data = new FormData();
     data.append('id', todo.id.toString());
     data.append('order', newOrder.toString());
-    const response = await fetch('?/updateOrder', {
+    const _response = await fetch('?/updateItem', {
       method: 'POST',
       body: data
     });
-    const { deserialize } = await import('$app/forms');
-    const result = deserialize(await response.text());
-    console.log(result);
+
+    // const result = deserialize(await _response.text());
+    // console.log(result);
     invalidateAll();
   }
 
@@ -90,14 +91,13 @@
     const data = new FormData();
     data.append('id', todo.id.toString());
     data.append('description', newDescription);
-    console.log(newDescription)
-    const response = await fetch('?/updateDescription', {
+    const _response = await fetch('?/updateItem', {
       method: 'POST',
       body: data
     });
-    const { deserialize } = await import('$app/forms');
-    const result = deserialize(await response.text());
-    console.log(result);
+
+    // const result = deserialize(await _response.text());
+    // console.log(result);
     invalidateAll();
   }
 
@@ -118,8 +118,6 @@
   function moveDown(todo: GroceryItem){
     const itemIndex = orderedToBuy.indexOf(todo)
     const lastIndex = orderedToBuy.length - 1
-    console.log(itemIndex)
-    console.log(lastIndex)
     if(itemIndex === lastIndex) return;
 
     const oneDownOrder = orderedToBuy[itemIndex + 1].order
@@ -142,6 +140,11 @@
             <h2>To Buy</h2>
             <TodoList todos={orderedToBuy} {toggleDone} {remove} {moveUp} {moveDown} {updateDescription}/>
             <form class="px-5" onsubmit={addItem}>
+              {#if addError }
+                <Alert color="red" class="my-1">
+                  <span class="font-medium">{ addError }</span>
+                </Alert>
+              {/if}
               <Input
                 placeholder="Write here to add to buy list"
                 bind:value={description}

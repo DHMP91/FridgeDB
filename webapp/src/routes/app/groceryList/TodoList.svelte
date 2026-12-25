@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { send, receive } from './transition.js';
-	let { todos, toggleDone, remove, moveUp, moveDown, updateDescription} = $props();
+	let { todos, toggleDone, remove, moveUp, moveDown, updateDescription } = $props();
 	import { ArrowUpOutline, ArrowDownOutline, TrashBinOutline } from "flowbite-svelte-icons"; // Icons
 
 	let editingDescriptionId = $state(0);

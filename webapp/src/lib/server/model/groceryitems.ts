@@ -8,6 +8,7 @@ export class GroceryItemModel {
     }
 
     static async createItem (newItem: GroceryItem) {
+        newItem.description = newItem.description.trim();
         return db.insert(GroceryItems).values(newItem);
     }
 
